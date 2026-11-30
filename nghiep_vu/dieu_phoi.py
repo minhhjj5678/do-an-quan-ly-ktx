@@ -29,13 +29,6 @@ class DieuPhoiKTX:
     Quy ước: với TaiKhoan, tầng giao diện không gọi tao_va_them, cap_nhat, luu_tru, tai_kich_hoat, xoa trực tiếp mà chỉ đi qua GiaoThucPhienLamViec (nơi kiểm tra quyền và các luật tài khoản).
     """
     def __init__(self):
-        self.__dict_sv: dict[str, SinhVien] = {}
-        self.__dict_p: dict[str, Phong] = {}
-        self.__dict_tn: dict[str, ToaNha] = {}
-        self.__dict_hd: dict[str, HopDong] = {}
-        self.__dict_hdt: dict[str, HoaDonThang] = {}
-        self.__dict_vp: dict[str, ViPham] = {}
-        self.__dict_tk: dict[str, TaiKhoan] = {}
         self.__dict_dl: dict[str, Tinh] = {}
 
         self.__doc_file_sv = LuuTruSinhVien()
@@ -55,26 +48,17 @@ class DieuPhoiKTX:
         Không nạp dữ liệu từ api ngoài, chỉ nạp dữ liệu cục bộ.
         """
         loi = []
-        for loai_thuc_the in self._kho_du_lieu.keys():
-            if loai_thuc_the is Tinh:
-                continue
+        kho = {}
+        for loai in (SinhVien, Phong, ToaNha, HopDong, HoaDonThang, ViPham, TaiKhoan):
             try:
-                doc_file = self._lay_doc_file_theo_loai(loai_thuc_the)
-                if doc_file is None:
-                    raise ValueError(f"Kho lưu trữ {loai_thuc_the.__name__} chưa được đăng ký trong hàm khởi tạo")
-
-                if doc_file.co_bi_chinh_sua():
-                    self._cap_nhat_danh_sach(loai_thuc_the, doc_file.doc_sao_luu())  # type: ignore
-                else:
-                    try:
-                        self._cap_nhat_danh_sach(loai_thuc_the, doc_file.doc()) # type: ignore
-                    except (FileNotFoundError, ValueError):
-                        self._cap_nhat_danh_sach(loai_thuc_the, doc_file.doc_sao_luu()) # type: ignore
+                doc_file = self._lay_doc_file_theo_loai(loai)
+                kho[loai] = doc_file.doc_sao_luu() if doc_file.co_bi_chinh_sua() else doc_file.doc()
             except Exception as e:
-                loi.append(f"Lỗi xảy ra khi nạp dữ liệu file {loai_thuc_the.__name__}: {e}")
+                loi.append(f"Lỗi khi đọc dữ liệu {loai.__name__}: {e}")
 
         if not loi:
-            loi.extend(self.__kiem_cheo(self._kho_du_lieu))
+            kho[Tinh] = self.__dict_dl
+            loi.extend(self.__kiem_cheo(kho))
 
         if loi:
             raise ValueError("\n".join(loi))
@@ -96,48 +80,6 @@ class DieuPhoiKTX:
             self.__dict_dl = kho_dl.doc_sao_luu()
 
         kho_dl.ghi(self.__dict_dl)
-
-    def _lay_danh_sach_theo_loai(self, thuc_the: type[ThucTheGoc] | ThucTheGoc) -> dict:
-        thuc_the = type(thuc_the) if isinstance(thuc_the, ThucTheGoc) else thuc_the
-        if thuc_the is SinhVien:
-            return self.__dict_sv
-        elif thuc_the is Phong:
-            return self.__dict_p
-        elif thuc_the is ToaNha:
-            return self.__dict_tn
-        elif thuc_the is HopDong:
-            return self.__dict_hd
-        elif thuc_the is HoaDonThang:
-            return self.__dict_hdt
-        elif thuc_the is ViPham:
-            return self.__dict_vp
-        elif thuc_the is TaiKhoan:
-            return self.__dict_tk
-        elif thuc_the is Tinh:
-            return self.__dict_dl
-        else:
-            raise ValueError(f"Loại thực thể {thuc_the} không hợp lệ.")
-
-    def _cap_nhat_danh_sach(self, thuc_the: type[T] | T, danh_sach_moi: dict[str, T]) -> None:
-        thuc_the = type(thuc_the) if isinstance(thuc_the, ThucTheGoc) else thuc_the
-        if thuc_the is SinhVien:
-            self.__dict_sv = danh_sach_moi # type: ignore
-        elif thuc_the is Phong:
-            self.__dict_p = danh_sach_moi # type: ignore
-        elif thuc_the is ToaNha:
-            self.__dict_tn = danh_sach_moi # type: ignore
-        elif thuc_the is HopDong:
-            self.__dict_hd = danh_sach_moi # type: ignore
-        elif thuc_the is HoaDonThang:
-            self.__dict_hdt = danh_sach_moi # type: ignore
-        elif thuc_the is ViPham:
-            self.__dict_vp = danh_sach_moi # type: ignore
-        elif thuc_the is TaiKhoan:
-            self.__dict_tk = danh_sach_moi # type: ignore
-        elif thuc_the is Tinh:
-            self.__dict_dl = danh_sach_moi # type: ignore
-        else:
-            raise ValueError(f"Loại thực thể {thuc_the} không hợp lệ.")
 
     def _lay_doc_file_theo_loai(self, thuc_the: type[ThucTheGoc] | ThucTheGoc):
         thuc_the = type(thuc_the) if isinstance(thuc_the, ThucTheGoc) else thuc_the
@@ -163,13 +105,13 @@ class DieuPhoiKTX:
     @property
     def _kho_du_lieu(self) -> dict[type[ThucTheGoc], dict[str, Any]]:
         return {
-            SinhVien: self.__dict_sv,
-            Phong: self.__dict_p,
-            ToaNha: self.__dict_tn,
-            HopDong: self.__dict_hd,
-            HoaDonThang: self.__dict_hdt,
-            ViPham: self.__dict_vp,
-            TaiKhoan: self.__dict_tk,
+            SinhVien: self.__doc_file_sv.doc_sao_luu() if self.__doc_file_sv.co_bi_chinh_sua() else self.__doc_file_sv.doc(),
+            Phong: self.__doc_file_p.doc_sao_luu() if self.__doc_file_p.co_bi_chinh_sua() else self.__doc_file_p.doc(),
+            ToaNha: self.__doc_file_tn.doc_sao_luu() if self.__doc_file_tn.co_bi_chinh_sua() else self.__doc_file_tn.doc(),
+            HopDong: self.__doc_file_hd.doc_sao_luu() if self.__doc_file_hd.co_bi_chinh_sua() else self.__doc_file_hd.doc(),
+            HoaDonThang: self.__doc_file_hdt.doc_sao_luu() if self.__doc_file_hdt.co_bi_chinh_sua() else self.__doc_file_hdt.doc(),
+            ViPham: self.__doc_file_vp.doc_sao_luu() if self.__doc_file_vp.co_bi_chinh_sua() else self.__doc_file_vp.doc(),
+            TaiKhoan: self.__doc_file_tk.doc_sao_luu() if self.__doc_file_tk.co_bi_chinh_sua() else self.__doc_file_tk.doc(),
             Tinh: self.__dict_dl
         }
 
@@ -180,9 +122,10 @@ class DieuPhoiKTX:
         Nếu lay_luu_tru là True thì trả về cả các thực thể đã lưu trữ, ngược lại chỉ trả về các thực thể còn hoạt động.
         """
         self.__kiem_tra_loai_thuc_the_hop_le(loai_thuc_the, ghi=False)
-        danh_sach_dict = self._lay_danh_sach_theo_loai(loai_thuc_the)
+        doc_file = self._lay_doc_file_theo_loai(loai_thuc_the)
+        danh_sach_dict = doc_file.doc_sao_luu() if doc_file.co_bi_chinh_sua() else doc_file.doc()
         if lay_luu_tru:
-            return {ma: copy.copy(doi_tuong) for ma, doi_tuong in danh_sach_dict.items()}
+            return {ma: copy.copy(doi_tuong) for ma, doi_tuong in danh_sach_dict.items()} # type: ignore
         else:
             du_lieu = {ma: cast(T, copy.copy(doi_tuong)) for ma, doi_tuong in danh_sach_dict.items() if (isinstance(doi_tuong, ThucTheLuuTruDuoc) and doi_tuong.con_hoat_dong) or not isinstance(doi_tuong, ThucTheLuuTruDuoc)}
             return du_lieu
@@ -193,74 +136,81 @@ class DieuPhoiKTX:
         Dùng cho các thực thể có mã nhập từ người dùng không cần tự động sinh mã (hiện tại chỉ có TaiKhoan).
         Ném lỗi nếu mã thực thể đã tồn tại hoặc vi phạm dữ liệu chéo.
         """
-        self.__kiem_tra_loai_thuc_the_hop_le(type(thuc_the))
-        danh_sach_dict_tam = self._lay_danh_sach_theo_loai(type(thuc_the)).copy()
+        loai_thuc_the = type(thuc_the)
+        self.__kiem_tra_loai_thuc_the_hop_le(loai_thuc_the)
+        doc_file = self._lay_doc_file_theo_loai(loai_thuc_the)
+        danh_sach_dict_tam = doc_file.doc_sao_luu().copy() if doc_file.co_bi_chinh_sua() else doc_file.doc().copy()
         if thuc_the.ma in danh_sach_dict_tam:
             raise ValueError("Mã thực thể đã tồn tại trong kho lưu trữ")
         self._kiem_cheo_va_luu(thuc_the)
 
     def tao_va_luu_sinh_vien(self, ten: str, sdt: str, nam_sinh: int, cccd: str, dia_chi_chi_tiet: str, xa: str, tinh: str) -> SinhVien:
-        ma = ma_sinh_vien(self.__dict_sv)
-        while ma in self.__dict_sv:
-            ma = ma_sinh_vien(self.__dict_sv)
+        dict_sinh_vien = self.__doc_file_sv.doc_sao_luu() if self.__doc_file_sv.co_bi_chinh_sua() else self.__doc_file_sv.doc()
+        ma = ma_sinh_vien(dict_sinh_vien)
+        while ma in dict_sinh_vien:
+            ma = ma_sinh_vien(dict_sinh_vien)
         sv = SinhVien(ma, ten, sdt, nam_sinh, cccd, dia_chi_chi_tiet, xa, tinh)
         self._kiem_cheo_va_luu(sv)
         return sv
 
     def tao_va_luu_phong(self, ten: str, suc_chua: int, gia_phong: float, toa_nha: str, tang: int) -> Phong:
-        ma = ma_phong(self.__dict_p)
-        while ma in self.__dict_p:
-            ma = ma_phong(self.__dict_p)
+        dict_phong = self.__doc_file_p.doc_sao_luu() if self.__doc_file_p.co_bi_chinh_sua() else self.__doc_file_p.doc()
+        ma = ma_phong(dict_phong)
+        while ma in dict_phong:
+            ma = ma_phong(dict_phong)
         phong = Phong(ma, ten, suc_chua, gia_phong, toa_nha, tang)
         self._kiem_cheo_va_luu(phong)
         return phong
 
     def tao_va_luu_toa_nha(self, ten: str, so_tang: int) -> ToaNha:
-        ma = ma_toa_nha(self.__dict_tn)
-        while ma in self.__dict_tn:
-            ma = ma_toa_nha(self.__dict_tn)
+        dict_toa_nha = self.__doc_file_tn.doc_sao_luu() if self.__doc_file_tn.co_bi_chinh_sua() else self.__doc_file_tn.doc()
+        ma = ma_toa_nha(dict_toa_nha)
+        while ma in dict_toa_nha:
+            ma = ma_toa_nha(dict_toa_nha)
         toa_nha = ToaNha(ma, ten, so_tang)
         self._kiem_cheo_va_luu(toa_nha)
         return toa_nha
 
     def tao_va_luu_hop_dong(self, ngay_ky: date, ngay_het_han: date, ngay_bat_dau: date, ngay_ket_thuc: date, he_so_thang: int, gia_phong: float, tien_dat_coc: float, ma_sinh_vien: str, ma_phong: str) -> HopDong:
-        ma = ma_hop_dong(self.__dict_hd)
-        while ma in self.__dict_hd:
-            ma = ma_hop_dong(self.__dict_hd)
+        dict_hop_dong = self.__doc_file_hd.doc_sao_luu() if self.__doc_file_hd.co_bi_chinh_sua() else self.__doc_file_hd.doc()
+        ma = ma_hop_dong(dict_hop_dong)
+        while ma in dict_hop_dong:
+            ma = ma_hop_dong(dict_hop_dong)
         hop_dong = HopDong(ma, ngay_ky, ngay_het_han, ngay_bat_dau, ngay_ket_thuc, he_so_thang, gia_phong, tien_dat_coc, ma_sinh_vien, ma_phong)
         self._kiem_cheo_va_luu(hop_dong)
         return hop_dong
 
     def tao_va_luu_hoa_don_thang(self, thang_nam: ThangNam, dien_cu: int, dien_moi: int, don_gia_dien: float, nuoc_cu: int, nuoc_moi: int, don_gia_nuoc: float, phong: str, han_chot: date) -> HoaDonThang:
-        ma = ma_hoa_don_thang(self.__dict_hdt)
-        while ma in self.__dict_hdt:
-            ma = ma_hoa_don_thang(self.__dict_hdt)
+        dict_hoa_don_thang = self.__doc_file_hdt.doc_sao_luu() if self.__doc_file_hdt.co_bi_chinh_sua() else self.__doc_file_hdt.doc()
+        ma = ma_hoa_don_thang(dict_hoa_don_thang)
+        while ma in dict_hoa_don_thang:
+            ma = ma_hoa_don_thang(dict_hoa_don_thang)
         hoa_don_thang = HoaDonThang(ma, thang_nam, dien_cu, dien_moi, don_gia_dien, nuoc_cu, nuoc_moi, don_gia_nuoc, phong, han_chot)
         self._kiem_cheo_va_luu(hoa_don_thang)
         return hoa_don_thang
 
     def tao_va_luu_vi_pham(self, sinh_vien: str, ngay_vi_pham: date, mo_ta: str, hinh_thuc_ky_luat: str) -> ViPham:
-        ma = ma_vi_pham(self.__dict_vp)
-        while ma in self.__dict_vp:
-            ma = ma_vi_pham(self.__dict_vp)
+        dict_vi_pham = self.__doc_file_vp.doc_sao_luu() if self.__doc_file_vp.co_bi_chinh_sua() else self.__doc_file_vp.doc()
+        ma = ma_vi_pham(dict_vi_pham)
+        while ma in dict_vi_pham:
+            ma = ma_vi_pham(dict_vi_pham)
         vi_pham = ViPham(ma, sinh_vien, ngay_vi_pham, mo_ta, hinh_thuc_ky_luat)
         self._kiem_cheo_va_luu(vi_pham)
         return vi_pham
 
     def _kiem_cheo_va_luu(self, thuc_the: ThucTheGoc):
-        loai = type(thuc_the)
+        loai_thuc_the = type(thuc_the)
 
         # tạo một dict tạm để kiểm tra tính hợp lệ trước khi lưu thật
-        danh_sach_dict_tam = self._lay_danh_sach_theo_loai(loai).copy()
-        danh_sach_dict_tam[thuc_the.ma] = copy.copy(thuc_the)
+        doc_file = self._lay_doc_file_theo_loai(loai_thuc_the)
+        danh_sach_dict_tam = doc_file.doc_sao_luu().copy() if doc_file.co_bi_chinh_sua() else doc_file.doc().copy()
+        danh_sach_dict_tam[thuc_the.ma] = copy.copy(thuc_the) # type: ignore
         kho_can_kiem_tra = self._kho_du_lieu.copy()
-        kho_can_kiem_tra[loai] = danh_sach_dict_tam
+        kho_can_kiem_tra[loai_thuc_the] = danh_sach_dict_tam
         self.__kiem_cheo_nem_loi(kho_can_kiem_tra)
 
         # gọi tầng đọc file ghi dữ liệu vào file
-        self._lay_doc_file_theo_loai(loai).ghi(danh_sach_dict_tam)
-        # cập nhật dict trong ram bằng dict tạm
-        self._cap_nhat_danh_sach(loai, danh_sach_dict_tam)
+        self._lay_doc_file_theo_loai(loai_thuc_the).ghi(danh_sach_dict_tam) # type: ignore
 
     def xoa(self, thuc_the: ThucTheGoc, ep_xoa: bool = False) -> None:
         """
@@ -286,7 +236,6 @@ class DieuPhoiKTX:
             raise ValueError("Việc xóa sẽ không thể hoàn tác và có thể gây ảnh hưởng đến dữ liệu, bạn vẫn muốn xóa?")
 
         self._lay_doc_file_theo_loai(type(thuc_the)).ghi(danh_sach_dict_tam)
-        self._cap_nhat_danh_sach(type(thuc_the), danh_sach_dict_tam)
 
     def lay_theo_ma(self, loai_thuc_the: type[T], ma: str, lay_luu_tru: bool = False) -> T:
         """
@@ -294,7 +243,8 @@ class DieuPhoiKTX:
         Ném lỗi nếu không tìm thấy thực thể hoặc thực thể đã lưu trữ và lay_luu_tru = False.
         """
         self.__kiem_tra_loai_thuc_the_hop_le(loai_thuc_the, ghi=False)
-        danh_sach_dict = self._lay_danh_sach_theo_loai(loai_thuc_the)
+        doc_file = self._lay_doc_file_theo_loai(loai_thuc_the)
+        danh_sach_dict = doc_file.doc_sao_luu() if doc_file.co_bi_chinh_sua() else doc_file.doc()
         doi_tuong = danh_sach_dict.get(ma)
         if doi_tuong is None:
             raise ValueError("Thực thể không tồn tại trong cơ sở dữ liệu")
@@ -320,12 +270,13 @@ class DieuPhoiKTX:
         Ném lỗi nếu thực thể không tồn tại.
         """
         self.__kiem_tra_loai_thuc_the_hop_le(thuc_the)
-        danh_sach_dict = self._lay_danh_sach_theo_loai(type(thuc_the))
+        doc_file = self._lay_doc_file_theo_loai(type(thuc_the))
+        danh_sach_dict = doc_file.doc_sao_luu() if doc_file.co_bi_chinh_sua() else doc_file.doc()
         thuc_the_goc = danh_sach_dict[thuc_the.ma]
         if isinstance(thuc_the, ViPham):
-            if thuc_the_goc.trang_thai == TrangThaiViPham.DA_XU_LY:
+            if thuc_the_goc.trang_thai == TrangThaiViPham.DA_XU_LY: # type: ignore
                 raise ValueError("Không thể cập nhật vi phạm đã xử lý")
-            elif thuc_the.trang_thai != thuc_the_goc.trang_thai:
+            elif thuc_the.trang_thai != thuc_the_goc.trang_thai: # type: ignore
                 raise ValueError("Không thể cập nhật trạng thái vi phạm, hãy dùng hàm nghiệp vụ tương ứng")
         elif isinstance(thuc_the, HopDong):
             raise ValueError("Không thể cập nhật hợp đồng sau khi tạo, vui lòng xóa và tạo lại hợp đồng nếu muốn thay đổi thông tin")
@@ -333,7 +284,7 @@ class DieuPhoiKTX:
             raise ValueError("Không thể cập nhật hóa đơn tháng sau khi tạo, vui lòng xóa và tạo lại hóa đơn nếu muốn thay đổi thông tin")
 
         if isinstance(thuc_the, ThucTheLuuTruDuoc):
-            if thuc_the.con_hoat_dong != thuc_the_goc.con_hoat_dong:
+            if thuc_the.con_hoat_dong != thuc_the_goc.con_hoat_dong: # type: ignore
                 raise ValueError("Không thể cập nhật trạng thái thực thể lưu trữ được, hãy dùng hàm nghiệp vụ tương ứng")
 
         self._kiem_cheo_va_luu(thuc_the)
@@ -365,8 +316,6 @@ class DieuPhoiKTX:
 
         self.__doc_file_p.ghi(kho_phong_ban_sao)
         self.__doc_file_tn.ghi(kho_toa_nha_ban_sao)
-        self.__dict_tn = kho_toa_nha_ban_sao
-        self.__dict_p = kho_phong_ban_sao
 
     def tai_kich_hoat(self, thuc_the: ThucTheLuuTruDuoc) -> None:
         """
@@ -426,21 +375,23 @@ class DieuPhoiKTX:
         if toa_nha is not None and not toa_nha.con_hoat_dong:
             return 0, 0, 0
 
-        ds_phong: list[Phong] = list(self.__dict_p.values())
+        ds_phong: list[Phong] = list(self.__doc_file_p.doc_sao_luu().values() if self.__doc_file_p.co_bi_chinh_sua() else self.__doc_file_p.doc().values())
         so_phong_trong = 0
         so_phong_co_nguoi = 0
         tong_so_phong = 0
 
+        dict_toa_nha = self.__doc_file_tn.doc_sao_luu() if self.__doc_file_p.co_bi_chinh_sua() else self.__doc_file_tn.doc()
+        ds_hop_dong = list(self.__doc_file_hd.doc_sao_luu().values() if self.__doc_file_hd.co_bi_chinh_sua() else self.__doc_file_hd.doc().values())
         for p in ds_phong:
             if not p.con_hoat_dong:
                 continue
-            toa_nha_can_kiem_tra = toa_nha if toa_nha is not None else self.__dict_tn.get(p.toa_nha)
+            toa_nha_can_kiem_tra = toa_nha if toa_nha is not None else dict_toa_nha.get(p.toa_nha)
             if toa_nha_can_kiem_tra is None or not toa_nha_can_kiem_tra.con_hoat_dong:
                 continue
             if p.toa_nha == toa_nha_can_kiem_tra.ma:
                 if loai_phong is None or p.suc_chua == loai_phong:
                     tong_so_phong += 1
-                    if not any(hd.con_giu_cho() and hd.ma_phong == p.ma for hd in self.__dict_hd.values()):
+                    if not any(hd.con_giu_cho() and hd.ma_phong == p.ma for hd in ds_hop_dong):
                         so_phong_trong += 1
                     else:
                         so_phong_co_nguoi += 1
@@ -457,18 +408,22 @@ class DieuPhoiKTX:
 
         Trả về:
             - float: tỷ lệ lấp đầy của tòa nhà, giá trị từ 0 đến 1, ví dụ 0.75 nghĩa là 75% sức chứa đã có hợp đồng giữ chỗ."""
+        ds_phong: list[Phong] = list(self.__doc_file_p.doc_sao_luu().values() if self.__doc_file_p.co_bi_chinh_sua() else self.__doc_file_p.doc().values())
         tong_suc_chua = 0
         tong_hop_dong_giu_cho = 0
-        for p in self.__dict_p.values():
+
+        dict_toa_nha = self.__doc_file_tn.doc_sao_luu() if self.__doc_file_p.co_bi_chinh_sua() else self.__doc_file_tn.doc()
+        ds_hop_dong = list(self.__doc_file_hd.doc_sao_luu().values() if self.__doc_file_hd.co_bi_chinh_sua() else self.__doc_file_hd.doc().values())
+        for p in ds_phong:
             if not p.con_hoat_dong:
                 continue
-            toa_nha_can_kiem_tra = toa_nha if toa_nha is not None else self.__dict_tn.get(p.toa_nha)
+            toa_nha_can_kiem_tra = toa_nha if toa_nha is not None else dict_toa_nha.get(p.toa_nha)
             if toa_nha_can_kiem_tra is None or not toa_nha_can_kiem_tra.con_hoat_dong:
                 continue
             if p.toa_nha == toa_nha_can_kiem_tra.ma:
                 if loai_phong is None or p.suc_chua == loai_phong:
                     tong_suc_chua += p.suc_chua
-                    so_hd = sum(hd.con_giu_cho() and hd.ma_phong == p.ma for hd in self.__dict_hd.values())
+                    so_hd = sum(hd.con_giu_cho() and hd.ma_phong == p.ma for hd in ds_hop_dong)
                     if so_hd > 0:
                         tong_hop_dong_giu_cho += so_hd if so_hd <= p.suc_chua else p.suc_chua
 
@@ -484,7 +439,8 @@ class DieuPhoiKTX:
         """
         tong_cong_no = 0
         so_hop_dong = 0
-        for hd in self.__dict_hd.values():
+        ds_hop_dong = list(self.__doc_file_hd.doc_sao_luu().values() if self.__doc_file_hd.co_bi_chinh_sua() else self.__doc_file_hd.doc().values())
+        for hd in ds_hop_dong:
             if hd.trang_thai == TrangThaiHopDong.CHUA_THANH_TOAN:
                 tong_cong_no += hd.tong_tien()
                 so_hop_dong += 1
@@ -515,8 +471,8 @@ class DieuPhoiKTX:
     # các hàm hỗ trợ
     def __kiem_tra_loai_thuc_the_hop_le(self, thuc_the: ThucTheGoc | ThucTheLuuTruDuoc | type[ThucTheGoc], ghi = True) -> None:
         loai_thuc_the = cast(ThucTheGoc, thuc_the if isinstance(thuc_the, type) else type(thuc_the))
-        self._lay_doc_file_theo_loai(loai_thuc_the)
-        danh_sach_dict = self._lay_danh_sach_theo_loai(loai_thuc_the)
+        doc_file = self._lay_doc_file_theo_loai(loai_thuc_the)
+        danh_sach_dict = doc_file.doc_sao_luu() if doc_file.co_bi_chinh_sua() else doc_file.doc()
         if loai_thuc_the is Tinh and ghi:
             raise ValueError("Thực thể địa lý chỉ có thể đọc")
         elif isinstance(thuc_the, ThucTheGoc) and thuc_the.ma not in danh_sach_dict:
@@ -547,6 +503,3 @@ class DieuPhoiKTX:
 
         # lưu vào file
         self._lay_doc_file_theo_loai(loai_thuc_the).ghi(danh_sach_dict_tam)
-        # cập nhật dict trong ram bằng dict tạm
-        self._cap_nhat_danh_sach(loai_thuc_the, danh_sach_dict_tam)
-
