@@ -3,7 +3,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from typing import Any
 
-from thuc_the.ky_tuc_xa import Phong, ToaNha
+from thuc_the.ky_tuc_xa import Phong, SinhVien, ToaNha
 
 from ..dung_chung.mau_sac import lay_mau
 
@@ -24,6 +24,7 @@ class ManHinhThongKe(ttk.Frame):
         self.app = app
         self.ten_hien_tai = 'thong_ke_ty_le_lap_day'
         self.ty_le_bieu_do = None
+        self.du_lieu_cong_no = None  # (tổng tiền nợ, số sinh viên đang nợ)
         self.tao_giao_dien()
         self.after_idle(lambda: self.xem(self.ten_hien_tai))
 
@@ -49,7 +50,6 @@ class ManHinhThongKe(ttk.Frame):
             values = ['']
             if truong == 'toa_nha':
                 try:
-                    from thuc_the.ky_tuc_xa import ToaNha
                     ds_toa = self.app.dieu_phoi.lay_tat_ca(ToaNha)
                     values = [''] + [str(t.ma) for t in ds_toa.values()]
                 except Exception:
@@ -59,14 +59,16 @@ class ManHinhThongKe(ttk.Frame):
                 ds_suc_chua = {str(p.suc_chua) for p in ds_phong.values() if str(p.suc_chua)}
                 values.extend(sorted(ds_suc_chua))
 
-            cbo = ttk.Combobox(o, values=values, state='readonly', postcommand=self.lam_moi)
+            cbo = ttk.Combobox(o, values=values, state='readonly')
             cbo.pack(fill='x')
             cbo.set('')
             cbo.bind('<<ComboboxSelected>>', lambda event: self.xem(self.ten_hien_tai))
             self.o_loc[truong] = cbo
 
-        ttk.Label(khung_loc, text='Để trống bộ lọc nếu muốn xem toàn bộ dữ liệu.',
-                  style='KTX.Muted.TLabel').grid(row=1, column=0, columnspan=2, sticky='w', pady=(9, 0))
+        self.lbl_huong_dan = ttk.Label(
+            khung_loc, text='Để trống bộ lọc nếu muốn xem toàn bộ dữ liệu.',
+            style='KTX.Muted.TLabel')
+        self.lbl_huong_dan.grid(row=1, column=0, columnspan=2, sticky='w', pady=(9, 0))
 
         thanh = ttk.Frame(self)
         thanh.pack(fill='x', pady=(0, 10))
@@ -170,17 +172,25 @@ class ManHinhThongKe(ttk.Frame):
         if self.ty_le_bieu_do is None:
             canvas.create_oval(x1, y1, x2, y2, outline=mau['vien'], width=3,
                                fill=mau['nhat'])
-            canvas.create_text(cx, cy, text='Chưa có\ndữ liệu tỷ lệ',
-                               justify='center', fill=mau['phu'],
-                               font=('Segoe UI', 13, 'bold'))
+            if self.ten_hien_tai == 'thong_ke_cong_no' and self.du_lieu_cong_no:
+                tong_no, so_nguoi = self.du_lieu_cong_no
+                canvas.create_text(cx, cy - 13, text=f'{tong_no:,.0f} đ',
+                                   fill=mau['chu'], font=('Segoe UI', 15, 'bold'))
+                canvas.create_text(cx, cy + 20, text=f'{so_nguoi:g} sinh viên đang nợ',
+                                   fill=mau['phu'], font=('Segoe UI', 10))
+            else:
+                canvas.create_text(cx, cy, text='Chưa có\ndữ liệu tỷ lệ',
+                                   justify='center', fill=mau['phu'],
+                                   font=('Segoe UI', 13, 'bold'))
             return
 
         pct = max(0, min(100, self.ty_le_bieu_do))
         canvas.create_oval(x1, y1, x2, y2, fill=mau['nhat'], outline=mau['the'])
         if pct > 0:
+            mau_phan_tram = '#C46A48' if self.ten_hien_tai == 'thong_ke_cong_no' else mau['chinh']
             canvas.create_arc(x1, y1, x2, y2, start=90,
                               extent=-359.99 if pct >= 100 else -pct * 3.6,
-                              fill=mau['chinh'], outline=mau['the'], width=2)
+                              fill=mau_phan_tram, outline=mau['the'], width=2)
         r = radius * .53
         canvas.create_oval(cx-r, cy-r, cx+r, cy+r,
                            fill=mau['the'], outline=mau['the'])
@@ -213,11 +223,14 @@ class ManHinhThongKe(ttk.Frame):
                                        parent=self.winfo_toplevel())
                 return
         if ten_ham == 'thong_ke_cong_no':
-            bo_loc = {}  # Backend thật không nhận bộ lọc công nợ.
+            # Công nợ do backend thống kê toàn hệ thống, không nhận bộ lọc.
+            bo_loc = {}
+
 
         try:
             data = self.thong_ke(ten_ham, bo_loc)
             self.ty_le_bieu_do = None
+            self.du_lieu_cong_no = None
 
             if ten_ham == 'thong_ke_so_phong':
                 if isinstance(data, dict):
@@ -288,8 +301,22 @@ class ManHinhThongKe(ttk.Frame):
                     raise ValueError('Dữ liệu công nợ thiếu tổng tiền hoặc số người đang nợ')
                 tong_no = self._so_hop_le(tong_no, 'Tổng tiền nợ')
                 so_sinh_vien = self._so_hop_le(so_sinh_vien, 'Số người đang nợ')
+                self.du_lieu_cong_no = (tong_no, so_sinh_vien)
                 hang = [('Tổng tiền nợ', f'{tong_no:,.0f} đ'),
                         ('Số lượng đang nợ', f'{so_sinh_vien:g}')]
+                # Backend trả tổng tiền nợ và số người nợ, không trả tỷ lệ.
+                # Lấy số sinh viên thực tế để vẽ tỷ lệ người đang nợ / tổng sinh viên.
+                # Nếu chưa lấy được mẫu số thì biểu đồ hiển thị 2 chỉ số tuyệt đối,
+                # tuyệt đối không tự tạo tỷ lệ từ tổng tiền nợ.
+                try:
+                    ds_sv = self.app.dieu_phoi.lay_tat_ca(SinhVien)
+                    tong_sv = len(ds_sv)
+                    if tong_sv > 0 and 0 <= so_sinh_vien <= tong_sv:
+                        self.ty_le_bieu_do = so_sinh_vien / tong_sv * 100
+                        hang.append(('Tổng số sinh viên', str(tong_sv)))
+                        hang.append(('Tỷ lệ sinh viên đang nợ', f'{self.ty_le_bieu_do:.1f}%'))
+                except Exception:
+                    pass
             else:
                 raise ValueError('Loại thống kê không hỗ trợ')
         except Exception as exc:
@@ -297,12 +324,28 @@ class ManHinhThongKe(ttk.Frame):
             return
 
         self.ten_hien_tai = ten_ham
+        if ten_ham == 'thong_ke_cong_no':
+            for o in self.o_loc.values():
+                o.set('')
+                o.configure(state='disabled')
+            self.lbl_huong_dan.configure(text='Công nợ được thống kê toàn hệ thống, không áp dụng bộ lọc.')
+        else:
+            for o in self.o_loc.values():
+                o.configure(state='readonly')
+            self.lbl_huong_dan.configure(text='Để trống bộ lọc nếu muốn xem toàn bộ dữ liệu.')
         for ten, nut in self.cac_nut.items():
             nut.configure(style='KTX.Primary.TButton' if ten == ten_ham else 'TButton')
         self.bang.delete(*self.bang.get_children())
         for nhan, value in hang:
             self.bang.insert('', 'end', values=(nhan, str(value)))
-        if self.ty_le_bieu_do is None:
+        if ten_ham == 'thong_ke_cong_no':
+            if self.ty_le_bieu_do is None:
+                self.lbl_chu_thich.configure(
+                    text='Tổng tiền nợ và số người đang nợ. Chưa có tổng số sinh viên để tính tỷ lệ.')
+            else:
+                self.lbl_chu_thich.configure(
+                    text='Cam: sinh viên đang nợ • Phần nhạt: sinh viên không nợ')
+        elif self.ty_le_bieu_do is None:
             self.lbl_chu_thich.configure(
                 text='Chưa có đủ số liệu để vẽ tỷ lệ. Các chỉ số hiện có vẫn được hiển thị.')
         else:
