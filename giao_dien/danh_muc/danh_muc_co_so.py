@@ -248,12 +248,33 @@ class ManHinhDanhMucCoSo(ttk.Frame):
         self.bang.delete(*self.bang.get_children())
         if isinstance(data, dict):
             data = list(data.values())
+
+        # Nhận diện bản ghi lưu trữ bằng cách đối chiếu danh sách đang hoạt động.
+        # Sinh viên và Tòa nhà đã lưu trữ đều hiển thị màu đỏ.
+        ma_dang_hoat_dong = None
+        if self.LOAI in (SinhVien, ToaNha) and self.doc_luu_tru():
+            ds_hoat_dong = self.app.dieu_phoi.lay_tat_ca(self.LOAI)
+            ma_dang_hoat_dong = {str(ma) for ma in ds_hoat_dong}
+
+        # Lưu tạm tên địa lý theo cặp mã, tránh tra cứu lặp lại cho mỗi dòng.
+        ten_dia_ly = {}
         for i, obj in enumerate(data):
             ma = str(self.lay_gia_tri(obj, 'ma') or '')
             if not ma:
                 continue
-            values = [hien_thi(self.lay_gia_tri(obj, t)) for t in self.TRUONG]
-            mau_trang_thai = self._mau_trang_thai(obj)
+            if self.LOAI is SinhVien:
+                khoa = (str(self.lay_gia_tri(obj, 'tinh') or ''),
+                        str(self.lay_gia_tri(obj, 'xa') or ''))
+                if khoa not in ten_dia_ly:
+                    ten_dia_ly[khoa] = self.app._ten_tinh_xa_ca_nhan(obj)
+                ten = ten_dia_ly[khoa]
+                values = [hien_thi(ten[t] if t in ('tinh', 'xa') else self.lay_gia_tri(obj, t))
+                          for t in self.TRUONG]
+            else:
+                values = [hien_thi(self.lay_gia_tri(obj, t)) for t in self.TRUONG]
+
+            mau_trang_thai = ('do' if ma_dang_hoat_dong is not None
+                             and ma not in ma_dang_hoat_dong else self._mau_trang_thai(obj))
             self.bang.insert('', 'end', iid=ma, values=values,
                              tags=(mau_trang_thai or ('chan' if i % 2 == 0 else 'le'),))
         self.lbl_so_luong.configure(text=f'Hiển thị {len(self.bang.get_children())} bản ghi')

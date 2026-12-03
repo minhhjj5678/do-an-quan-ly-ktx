@@ -4,6 +4,7 @@ from tkinter import ttk, messagebox
 from thuc_the.ky_tuc_xa import Phong, ToaNha
 from .danh_muc_co_so import ManHinhDanhMucCoSo
 from ..dung_chung.ho_tro import hien_thi, gan_goi_y_combobox
+from ..dung_chung.mau_sac import lay_mau
 
 
 class ManHinhPhong(ManHinhDanhMucCoSo):
@@ -148,6 +149,7 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
 
     def _tao_style(self):
         style = ttk.Style(self)
+        mau = lay_mau(getattr(self.winfo_toplevel(), 'chu_de_hien_tai', 'LIGHT'))
         self._mau_nen = style.lookup('TFrame', 'background') or '#F4F6FA'
         try:
             rgb = self.winfo_rgb(self._mau_nen)
@@ -156,6 +158,7 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
             self._toi = False
 
         if self._toi:
+            # Phòng đang có người nhưng chưa đầy: giữ màu thẻ xanh như bản gốc.
             self._mau_the = '#303F52'
             self._mau_vien = '#4C637D'
             self._mau_chon = '#32C9A8'
@@ -167,7 +170,15 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
             self._mau_do_the = '#66343D'
             self._mau_do_vien = '#EF8790'
             self._mau_do_chu = '#FFF0F1'
+            self._mau_xam_the = '#393D43'
+            self._mau_xam_vien = '#737B86'
+            self._mau_xam_chu = '#E0E3E8'
+            # Phòng đã lưu trữ: tím, tách biệt phòng trống/xanh/đầy.
+            self._mau_luu_tru_the = '#49365F'
+            self._mau_luu_tru_vien = '#B796E3'
+            self._mau_luu_tru_chu = '#F4E9FF'
         else:
+            # Phòng đang có người nhưng chưa đầy: khôi phục nền xanh nhạt ban đầu.
             self._mau_the = '#EAF4FF'
             self._mau_vien = '#BAD6F2'
             self._mau_chon = '#0D9488'
@@ -179,6 +190,12 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
             self._mau_do_the = '#FBE2E2'
             self._mau_do_vien = '#C24141'
             self._mau_do_chu = '#962626'
+            self._mau_xam_the = '#E7E7E7'
+            self._mau_xam_vien = '#A9A9A9'
+            self._mau_xam_chu = '#555B65'
+            self._mau_luu_tru_the = '#EEE5FF'
+            self._mau_luu_tru_vien = '#8956C4'
+            self._mau_luu_tru_chu = '#60358F'
 
         style.configure('PhongPage.TLabel', font=('Segoe UI', 20, 'bold'))
         style.configure('PhongSection.TLabel', font=('Segoe UI', 12, 'bold'))
@@ -187,10 +204,23 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
         try:
             ket_qua = self.app.dieu_phoi.lay_tat_ca(self.LOAI, lay_luu_tru=self.doc_luu_tru())
             self._tat_ca_phong = list(ket_qua.values()) # type: ignore
+            # So mã các phòng đang hoạt động để đánh dấu phòng đã lưu trữ.
+            self._phong_luu_tru = set()
+            if self.doc_luu_tru():
+                ds_dang_hoat_dong = self.app.dieu_phoi.lay_tat_ca(self.LOAI)
+                ma_hoat_dong = {str(ma) for ma in ds_dang_hoat_dong}
+                self._phong_luu_tru = {
+                    str(p.ma) for p in self._tat_ca_phong
+                    if str(p.ma) not in ma_hoat_dong
+                }
             self._nguoi_theo_phong = self._sinh_vien_dang_o_theo_phong()
             self._phong_day = {
                 str(p.ma) for p in self._tat_ca_phong
-                if len(self._nguoi_theo_phong.get(str(p.ma), [])) >= p.suc_chua
+                if p.suc_chua > 0 and len(self._nguoi_theo_phong.get(str(p.ma), [])) >= p.suc_chua
+            }
+            self._phong_trong = {
+                str(p.ma) for p in self._tat_ca_phong
+                if not self._nguoi_theo_phong.get(str(p.ma), [])
             }
             self._cap_nhat_bo_loc()
             self._cap_nhat_thong_ke()
@@ -274,10 +304,19 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
 
     def _tao_the_phong(self, p):
         ma = str(p.ma)
+        phong_luu_tru = ma in getattr(self, '_phong_luu_tru', set())
         phong_day = ma in getattr(self, '_phong_day', set())
-        mau_the = self._mau_do_the if phong_day else self._mau_the
-        mau_vien = self._mau_do_vien if phong_day else self._mau_vien
-        mau_chu = self._mau_do_chu if phong_day else self._mau_chu
+        phong_trong = ma in getattr(self, '_phong_trong', set())
+        # Ưu tiên màu tím cho phòng đã lưu trữ, dù trước đó đang trống/đầy.
+        mau_the = (self._mau_luu_tru_the if phong_luu_tru else
+                   self._mau_do_the if phong_day else
+                   self._mau_xam_the if phong_trong else self._mau_the)
+        mau_vien = (self._mau_luu_tru_vien if phong_luu_tru else
+                    self._mau_do_vien if phong_day else
+                    self._mau_xam_vien if phong_trong else self._mau_vien)
+        mau_chu = (self._mau_luu_tru_chu if phong_luu_tru else
+                   self._mau_do_chu if phong_day else
+                   self._mau_xam_chu if phong_trong else self._mau_chu)
         the = tk.Frame(
             self.khung_the, bg=mau_the,
             padx=14, pady=14,
@@ -298,7 +337,7 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
             lbl = tk.Label(
                 the, text=noi_dung,
                 bg=mau_the,
-                fg=mau_chu if i == 0 else (mau_chu if phong_day else self._mau_phu),
+                fg=mau_chu if i == 0 else (mau_chu if phong_luu_tru or phong_day or phong_trong else self._mau_phu),
                 font=('Segoe UI', 13, 'bold') if i == 0 else ('Segoe UI', 10),
                 anchor='w', justify='left', wraplength=270
             )
@@ -342,8 +381,10 @@ class ManHinhPhong(ManHinhDanhMucCoSo):
             the.configure(
                 highlightbackground=(
                     self._mau_chon if ma == ma_the else
-                    (self._mau_do_vien if ma_the in getattr(self, '_phong_day', set())
-                     else self._mau_vien)
+                    (self._mau_luu_tru_vien if ma_the in getattr(self, '_phong_luu_tru', set()) else
+                     self._mau_do_vien if ma_the in getattr(self, '_phong_day', set()) else
+                     self._mau_xam_vien if ma_the in getattr(self, '_phong_trong', set()) else
+                     self._mau_vien)
                 )
             )
 
