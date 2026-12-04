@@ -1,86 +1,79 @@
 [
   {
     "ma": "admin",
-    "mat_khau_bam": "pbkdf2_sha256$200000$710a251b873d45b7d28e1c42d563e308$a447e33f281f2e268490782579ec33dd63ab381e1aaba15f5ba9edf2ad7a55f5",
+    "mat_khau_bam": "pbkdf2_sha256$200000$acabc08be70cbd83292cd72ad27bf0bf$602d2d921642cbb777b789942a2dbec2c7ab0e0c3818acacc6e131ceea1aa169",
     "loai_tai_khoan": "QUAN_TRI_VIEN",
     "ma_chu_the": null,
     "con_hoat_dong": true
   },
   {
     "ma": "sv0001",
-    "mat_khau_bam": "pbkdf2_sha256$200000$150d81d759513d567733500c9f4083e3$fc34e4db6c52e9bfd87a93cc8c17f460640b8b20c95c056ac2c2e2b905972b24",
+    "mat_khau_bam": "pbkdf2_sha256$200000$46a53ca42fe2bbfe7f30108f76550ef6$08fe3899874664bd75b6a74824d038d0a33189a14fb7a0febdf31f3f6870d09c",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0001",
-    "con_hoat_dong": false
+    "con_hoat_dong": true
   },
   {
     "ma": "sv0002",
-    "mat_khau_bam": "pbkdf2_sha256$200000$c3ebbe2c8f4d6a7057e77c8056ffc749$00e8405038f9188480f21f89a6ab0de06be258d4a75d63589625884967d9bd6f",
+    "mat_khau_bam": "pbkdf2_sha256$200000$db1dcd2fb21e11efed35db7c5e091f8c$b1627366dc252051588b0244722a6869ff760000ae4d95d6b3c00831377d948b",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0002",
     "con_hoat_dong": true
   },
   {
     "ma": "sv0003",
-    "mat_khau_bam": "pbkdf2_sha256$200000$9e390a6c3b0ff12dd480388e9aefe847$efa3b108e88d4225712e78c0721605da538e1cc63bc41a26d8b1280a5e74ca57",
+    "mat_khau_bam": "pbkdf2_sha256$200000$85eff5a899de582005deec59a99c0298$cc114fbe55253c6b909ec00561a5ebd0f4432033c0e94dd49a76fe172c32b8b2",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0003",
     "con_hoat_dong": true
   },
   {
     "ma": "sv0004",
-    "mat_khau_bam": "pbkdf2_sha256$200000$d1fdf4592b1e143580e02722cc6bbdec$20a397102a19e7ea6989a6271392ddab8be5ec3ba9211438ba6c8a4d6433fe63",
+    "mat_khau_bam": "pbkdf2_sha256$200000$684450e177d5de89ef2a8f7372d59a56$9cf9aa5c67d79d1611a3dd2d405cb8a8741bfae660f3cc9f88ee676cf4ad3c75",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0004",
-    "con_hoat_dong": false
+    "con_hoat_dong": true
   },
   {
     "ma": "sv0005",
-    "mat_khau_bam": "pbkdf2_sha256$200000$c6575ddc173a3ad3cb538d038d6de984$8f080eefaac766a08dd7bec33676000745e030b5e63a6d26b41515d4cc16f20a",
+    "mat_khau_bam": "pbkdf2_sha256$200000$9aaafe69c6bf79f60b3d5917cc9bb56c$9eea16f47a99d45fc36f364d8ffd6c6782a52725084cfc64ddd0831373c05470",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0005",
     "con_hoat_dong": true
   },
   {
     "ma": "sv0006",
-    "mat_khau_bam": "pbkdf2_sha256$200000$68c30be25a5c451f49b38ce2f05a003e$fd6558d8caac6ef34f7fedb8693d9836921158d5f885cc277bb54ecf2e9eefd7",
+    "mat_khau_bam": "pbkdf2_sha256$200000$5089ac1ea416ca982d72631dd7d08e1f$e7d60c845d4563f6d4abbe5490fc468290398c604903a771b027d53661ee2159",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0006",
     "con_hoat_dong": true
   },
   {
     "ma": "sv0007",
-    "mat_khau_bam": "pbkdf2_sha256$200000$f324dac62f13efa912b874ab6cc5052c$4f6fb303062780a76034f4e8b4589853a49b99b54c3e66c023b7faa76c9ceedd",
+    "mat_khau_bam": "pbkdf2_sha256$200000$11c3449249940a0c37ff69a3e50ab6da$072b28b423f8096a122a529494729dc8a2b17f614139cc3fc2299184e544024d",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0007",
     "con_hoat_dong": true
   },
   {
     "ma": "sv0008",
-    "mat_khau_bam": "pbkdf2_sha256$200000$fc8175b263517371d7cf22b234342580$87cc7c02678318b4585a62422ac543e2602a2c13dfca767437a327cb2017489a",
+    "mat_khau_bam": "pbkdf2_sha256$200000$48e2500467a80d669466253e03412eff$f7b9a9be7eb1c9f125baaf8284035c04171a938227e138b1151e562858a7f548",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0008",
     "con_hoat_dong": true
   },
   {
-    "ma": "sv0009",
-    "mat_khau_bam": "pbkdf2_sha256$200000$0f0fffe38ad7fa26669ed1fa187ccc8f$a676836f6233ce03c993b025d70c93a781efc59aebd452214d5b6fec40e359ef",
-    "loai_tai_khoan": "SINH_VIEN",
-    "ma_chu_the": "SV0009",
-    "con_hoat_dong": true
-  },
-  {
     "ma": "sv0010",
-    "mat_khau_bam": "pbkdf2_sha256$200000$fdbc2ae02af2cfc2948bc9c64f5f4c20$f531333af4ef2296b8b3fa3507b1eb98d3052f701843662e670f39a9ef4a0ccd",
+    "mat_khau_bam": "pbkdf2_sha256$200000$fa791131808165952ffd0f9aa75ce94f$094ccce5835eba6109e6257824aba77c597c93aabd58aefc3d6019672d9ef678",
     "loai_tai_khoan": "SINH_VIEN",
     "ma_chu_the": "SV0010",
     "con_hoat_dong": true
   },
   {
-    "ma": "SV0016",
-    "mat_khau_bam": "pbkdf2_sha256$200000$36fcbd178dbc8231f11c47c48790d0d4$6dabc670236fd46d60021bef3fc00363a39dceacb1a759515aaeb6f7f814066b",
+    "ma": "sv0011",
+    "mat_khau_bam": "pbkdf2_sha256$200000$7cdfeeb094561eba79e102acea1b38ce$48367afae3cef7c132ea56f315638eff18eba28158ae19c70a6210c220af464f",
     "loai_tai_khoan": "SINH_VIEN",
-    "ma_chu_the": "SV0016",
+    "ma_chu_the": "SV0011",
     "con_hoat_dong": true
   }
 ]

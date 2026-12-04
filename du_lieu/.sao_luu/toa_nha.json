@@ -2,7 +2,7 @@
   {
     "ma": "TN0001",
     "ten": "Tòa A",
-    "so_tang": 6,
+    "so_tang": 4,
     "con_hoat_dong": true
   },
   {
@@ -14,7 +14,7 @@
   {
     "ma": "TN0003",
     "ten": "Tòa C",
-    "so_tang": 3,
+    "so_tang": 4,
     "con_hoat_dong": true
   }
 ]
